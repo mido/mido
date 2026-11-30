@@ -194,3 +194,25 @@ def test_midifile_repr():
     for track, track_eval in zip(midifile.tracks, midifile_eval.tracks):
         for m1, m2 in zip(track, track_eval):
             assert m1 == m2
+
+
+def test_midifile_zero_tempo_rejected():
+    # https://github.com/mido/mido/issues/690
+    # A set_tempo event with tempo 0 used to load without complaint
+    # and make every following message play back at time 0.
+    track = (
+        b'\x00\xff\x51\x03\x00\x00\x00'  # set_tempo, tempo=0
+        b'\x00\x90\x3c\x40'                # note_on, delta 0
+        b'\x83\x60\x80\x3c\x40'           # note_off, delta 480
+        b'\x00\xff\x2f\x00'                # end of track
+    )
+    data = (
+        b'MThd' + (6).to_bytes(4, 'big') +
+        (0).to_bytes(2, 'big') +    # format
+        (1).to_bytes(2, 'big') +    # number of tracks
+        (480).to_bytes(2, 'big') +  # ticks per beat
+        b'MTrk' + len(track).to_bytes(4, 'big') + track
+    )
+    with raises(ValueError) as e:
+        MidiFile(file=io.BytesIO(data))
+    assert 'attribute must be in range 1..16777215' in str(e.value)
