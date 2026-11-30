@@ -9,6 +9,7 @@ from mido.midifiles.meta import (
     MetaMessage,
     MetaSpec_key_signature,
     UnknownMetaMessage,
+    decode_variable_int,
 )
 
 
@@ -95,3 +96,28 @@ def test_meta_from_bytes_text():
     msg = MetaMessage.from_bytes(test_bytes)
     assert msg.type == 'text'
     assert msg.text == 'TEST'
+
+
+def test_meta_from_bytes_accepts_bytes():
+    # bytes input used to raise TypeError once the payload length
+    # needed more than one variable-length byte
+    # (decode_variable_int() modified its argument in place).
+    # https://github.com/mido/mido/issues/689
+    test_bytes = bytes([0xFF, 0x51, 0x03, 0x07, 0xA1, 0x20])
+    msg = MetaMessage.from_bytes(test_bytes)
+    assert msg.type == 'set_tempo'
+    assert msg.tempo == 500000
+
+
+def test_meta_from_bytes_bytes_with_long_payload():
+    # A 130-byte payload needs a two-byte variable-length integer.
+    test_bytes = bytes([0xFF, 0x7F, 0x81, 0x02]) + bytes(range(130))
+    msg = MetaMessage.from_bytes(test_bytes)
+    assert msg.type == 'sequencer_specific'
+    assert msg.data == tuple(range(130))
+
+
+def test_decode_variable_int_does_not_modify_input():
+    value = [0x81, 0x02]
+    assert decode_variable_int(value) == 130
+    assert value == [0x81, 0x02]

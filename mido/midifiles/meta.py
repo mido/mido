@@ -134,13 +134,17 @@ def decode_variable_int(value):
     """Decode a list to a variable length integer.
 
     Does the opposite of encode_variable_int(value)
+
+    The input is not modified. (The high bit of every byte
+    except the last is only cleared in a copy.)
     """
-    for i in range(len(value) - 1):
-        value[i] &= ~0x80
     val = 0
-    for i in value:
+    last_index = len(value) - 1
+    for i, byte in enumerate(value):
+        if i < last_index:
+            byte &= 0x7f
         val <<= 7
-        val |= i
+        val |= byte
     return val
 
 
