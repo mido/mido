@@ -95,3 +95,12 @@ def test_meta_from_bytes_text():
     msg = MetaMessage.from_bytes(test_bytes)
     assert msg.type == 'text'
     assert msg.text == 'TEST'
+
+
+def test_set_tempo_zero_rejected():
+    # A tempo of 0 microseconds per quarter note is invalid and used
+    # to be accepted, silently collapsing the timing of the rest of
+    # the file on playback.
+    # https://github.com/mido/mido/issues/690
+    with pytest.raises(ValueError):
+        MetaMessage('set_tempo', tempo=0)

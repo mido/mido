@@ -310,7 +310,9 @@ class MetaSpec_set_tempo(MetaSpec):
         return [tempo >> 16, tempo >> 8 & 0xff, tempo & 0xff]
 
     def check(self, name, value):
-        check_int(value, 0, 0xffffff)
+        # Tempo is microseconds per quarter note. 0 is invalid: it would
+        # make the rest of the file play back at time 0.
+        check_int(value, 1, 0xffffff)
 
 
 class MetaSpec_smpte_offset(MetaSpec):
