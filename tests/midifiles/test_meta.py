@@ -8,6 +8,7 @@ from mido.midifiles.meta import (
     KeySignatureError,
     MetaMessage,
     MetaSpec_key_signature,
+    MetaSpec_time_signature,
     UnknownMetaMessage,
 )
 
@@ -40,6 +41,33 @@ class TestKeySignature:
         msg = MetaMessage('key_signature')
         MetaSpec_key_signature().decode(msg, input_bytes)
         assert msg.key == expect_sig
+
+
+class TestTimeSignature:
+    # Denominators are powers of 2. The decoder accepts any exponent in
+    # a byte (0..255), so the checker must accept every power of 2 in
+    # that range. math.log() used to reject some of them (e.g. 2 ** 29)
+    # because of floating-point rounding.
+    @pytest.mark.parametrize('exponent', [0, 1, 2, 4, 16, 29, 31, 255])
+    def test_power_of_2_denominator_accepted(self, exponent):
+        msg = MetaMessage('time_signature', denominator=2 ** exponent)
+        assert msg.denominator == 2 ** exponent
+
+    @pytest.mark.parametrize('denominator', [0, 3, 6, 2 ** 29 + 1])
+    def test_non_power_of_2_denominator_rejected(self, denominator):
+        with pytest.raises(ValueError):
+            MetaMessage('time_signature', denominator=denominator)
+
+    @pytest.mark.parametrize('exponent', [2, 29, 31, 255])
+    def test_denominator_encode_decode_roundtrip(self, exponent):
+        msg = MetaMessage('time_signature', denominator=2 ** exponent)
+        encoded = MetaSpec_time_signature().encode(msg)
+        # The denominator is encoded as its exponent in a single byte.
+        assert encoded[1] == exponent
+
+        decoded = MetaMessage('time_signature')
+        MetaSpec_time_signature().decode(decoded, encoded)
+        assert decoded.denominator == 2 ** exponent
 
 
 def test_meta_message_repr():
