@@ -4,7 +4,9 @@
 
 from pytest import raises
 
-from mido.messages import Message
+from mido.frozen import FrozenMessage
+from mido.messages import Message, format_as_string
+from mido.midifiles.meta import MetaMessage
 
 
 def test_decode_sysex():
@@ -41,3 +43,11 @@ def test_decode_sysex_missing_parens():
 def test_decode_sysex_missing_open_paren():
     with raises(ValueError, match='missing parentheses'):
         Message.from_str('sysex data=1,2,3) time=0')
+
+
+def test_format_as_string_only_supports_message():
+    with raises(TypeError, match='only supports Message'):
+        format_as_string(MetaMessage('time_signature'))
+    expected = 'note_on channel=0 note=0 velocity=64 time=0'
+    assert format_as_string(Message('note_on')) == expected
+    assert format_as_string(FrozenMessage('note_on')) == expected
