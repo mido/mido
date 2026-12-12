@@ -264,4 +264,8 @@ def format_as_string(msg, include_time=True):
 
     To leave out the time attribute, pass include_time=False.
     """
+    if not isinstance(msg, Message):
+        raise TypeError(
+            f'format_as_string() only supports Message, '
+            f'not {type(msg).__name__}')
     return msg2str(vars(msg), include_time=include_time)
