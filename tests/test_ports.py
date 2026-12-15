@@ -2,10 +2,12 @@
 #
 # SPDX-License-Identifier: MIT
 
+import threading
+
 import pytest
 
 from mido.messages import Message
-from mido.ports import BaseIOPort
+from mido.ports import BaseIOPort, EchoPort, MultiPort
 
 
 class TestIOPort:
@@ -55,6 +57,22 @@ class TestIOPort:
 
     def test_mido_port_non_blocking_recv(self, port):
         assert port.receive(block=False) is None
+
+
+def test_multiport_receive_returns_pending_message():
+    # Regression test for #225: receive() used to hang forever.
+    port = MultiPort([EchoPort()])
+    port.ports[0].send(Message('note_on', note=60))
+
+    received = []
+    thread = threading.Thread(
+        target=lambda: received.append(port.receive()), daemon=True)
+    thread.start()
+    thread.join(timeout=5)
+
+    assert not thread.is_alive()
+    assert received[0].type == 'note_on'
+    assert received[0].note == 60
 
 
 def test_close_inside_iteration():
