@@ -12,6 +12,11 @@ from mido.midifiles.meta import (
 )
 
 
+def test_invalid_smpte_frame_rate():
+    with pytest.raises(ValueError, match='frame_rate must be one of'):
+        MetaMessage('smpte_offset', frame_rate=27)
+
+
 def test_copy_invalid_argument():
     with pytest.raises(ValueError):
         MetaMessage('track_name').copy(a=1)
