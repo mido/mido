@@ -344,7 +344,7 @@ class MetaSpec_smpte_offset(MetaSpec):
     def check(self, name, value):
         if name == 'frame_rate':
             if value not in _smpte_framerate_encode:
-                valid = ', '.join(sorted(_smpte_framerate_encode.keys()))
+                valid = ', '.join(map(str, sorted(_smpte_framerate_encode)))
                 raise ValueError(f'frame_rate must be one of {valid}')
         elif name == 'hours':
             check_int(value, 0, 255)
