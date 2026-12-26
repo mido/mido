@@ -22,6 +22,22 @@ def test_copy_cant_override_type():
         MetaMessage('track_name').copy(type='end_of_track')
 
 
+def test_set_tempo_rejects_zero():
+    with pytest.raises(ValueError):
+        MetaMessage('set_tempo', tempo=0)
+
+
+def test_set_tempo_rejects_zero_from_bytes():
+    with pytest.raises(ValueError):
+        MetaMessage.from_bytes([0xff, 0x51, 3, 0, 0, 0])
+
+
+@pytest.mark.parametrize('tempo', [1, 0xffffff])
+def test_set_tempo_boundaries(tempo):
+    msg = MetaMessage('set_tempo', tempo=tempo)
+    assert MetaMessage.from_bytes(msg.bytes()) == msg
+
+
 class TestKeySignature:
     @pytest.mark.parametrize('bad_key_sig', [[8, 0], [8, 1], [0, 2],
                                              [9, 1], [255 - 7, 0]])

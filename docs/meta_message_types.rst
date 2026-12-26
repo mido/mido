@@ -160,7 +160,7 @@ set_tempo (0x51)
 ==============  ==============  ========
 Attribute       Values          Default
 ==============  ==============  ========
-tempo           0..16777215     500000
+tempo           1..16777215     500000
 ==============  ==============  ========
 
 Tempo is in microseconds per beat (quarter note). You can use
