@@ -310,7 +310,7 @@ class MetaSpec_set_tempo(MetaSpec):
         return [tempo >> 16, tempo >> 8 & 0xff, tempo & 0xff]
 
     def check(self, name, value):
-        check_int(value, 0, 0xffffff)
+        check_int(value, 1, 0xffffff)
 
 
 class MetaSpec_smpte_offset(MetaSpec):
