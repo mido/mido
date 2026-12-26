@@ -326,7 +326,11 @@ class MetaSpec_smpte_offset(MetaSpec):
     defaults = [24, 0, 0, 0, 0, 0]
 
     def decode(self, message, data):
-        message.frame_rate = _smpte_framerate_decode[(data[0] >> 5)]
+        code = data[0] >> 5
+        if code not in _smpte_framerate_decode:
+            raise ValueError(f'reserved SMPTE frame rate code {code}')
+
+        message.frame_rate = _smpte_framerate_decode[code]
         message.hours = (data[0] & 0b0001_1111)
         message.minutes = data[1]
         message.seconds = data[2]
