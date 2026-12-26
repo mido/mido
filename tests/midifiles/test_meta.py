@@ -42,6 +42,23 @@ class TestKeySignature:
         assert msg.key == expect_sig
 
 
+@pytest.mark.parametrize('code', [4, 5, 6, 7])
+def test_smpte_offset_reserved_frame_rate(code):
+    error = f'reserved SMPTE frame rate code {code}'
+    with pytest.raises(ValueError, match=error):
+        MetaMessage.from_bytes([0xFF, 0x54, 5, code << 5, 0, 0, 0, 0])
+
+
+@pytest.mark.parametrize('code, frame_rate', [
+    (0, 24), (1, 25), (2, 29.97), (3, 30),
+])
+def test_smpte_offset_frame_rate(code, frame_rate):
+    data = [0xFF, 0x54, 5, (code << 5) | 23, 0, 0, 0, 0]
+    msg = MetaMessage.from_bytes(data)
+    assert msg.frame_rate == frame_rate
+    assert msg.hours == 23
+
+
 def test_meta_message_repr():
     msg = MetaMessage('end_of_track', time=10)
     msg_eval = eval(repr(msg))  # noqa: S307
