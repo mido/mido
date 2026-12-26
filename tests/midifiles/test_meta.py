@@ -42,6 +42,16 @@ class TestKeySignature:
         assert msg.key == expect_sig
 
 
+def test_sequencer_specific_default_data_is_independent():
+    first = MetaMessage('sequencer_specific')
+    second = MetaMessage('sequencer_specific')
+
+    first.data.append(0x99)
+
+    assert second.data == []
+    assert MetaMessage('sequencer_specific').data == []
+
+
 def test_meta_message_repr():
     msg = MetaMessage('end_of_track', time=10)
     msg_eval = eval(repr(msg))  # noqa: S307

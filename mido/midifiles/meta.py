@@ -423,7 +423,11 @@ class MetaSpec_key_signature(MetaSpec):
 class MetaSpec_sequencer_specific(MetaSpec):
     type_byte = 0x7f
     attributes = ['data']
-    defaults = [[]]
+
+    @property
+    def defaults(self):
+        # Each message needs its own mutable data list.
+        return [[]]
 
     def decode(self, message, data):
         message.data = tuple(data)
