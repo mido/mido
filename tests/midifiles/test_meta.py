@@ -9,6 +9,7 @@ from mido.midifiles.meta import (
     MetaMessage,
     MetaSpec_key_signature,
     UnknownMetaMessage,
+    decode_variable_int,
 )
 
 
@@ -95,3 +96,28 @@ def test_meta_from_bytes_text():
     msg = MetaMessage.from_bytes(test_bytes)
     assert msg.type == 'text'
     assert msg.text == 'TEST'
+
+
+@pytest.mark.parametrize('container', [bytes, bytearray, list, tuple])
+@pytest.mark.parametrize('payload_len', [0, 4, 127, 128, 130])
+def test_meta_from_bytes_multibyte_length_and_types(container, payload_len):
+    payload = tuple(i & 0x7F for i in range(payload_len))
+    orig = MetaMessage('sequencer_specific', data=payload)
+    raw = container(orig.bytes())
+    snapshot = list(raw)
+    parsed = MetaMessage.from_bytes(raw)
+    assert parsed == orig
+    assert list(raw) == snapshot
+
+
+def test_decode_variable_int_does_not_mutate_input():
+    data = [0x81, 0x02]
+    assert decode_variable_int(data) == 130
+    assert data == [0x81, 0x02]
+    assert decode_variable_int(bytes([0x81, 0x02])) == 130
+
+
+@pytest.mark.parametrize('bad_bytes', [b'', b'\xff', b'\xff\x2f', b'\xff\x01\x81'])
+def test_meta_from_bytes_truncated(bad_bytes):
+    with pytest.raises(ValueError):
+        MetaMessage.from_bytes(bad_bytes)
