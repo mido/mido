@@ -4,7 +4,7 @@
 
 import pytest
 
-from mido.sockets import parse_address
+from mido.sockets import PortServer, connect, format_address, parse_address
 
 
 class TestParseAddress:
@@ -42,3 +42,19 @@ class TestParseAddress:
     def test_out_of_range_port_raises_value_error(self):
         with pytest.raises(ValueError):
             parse_address(':65536')
+
+
+def test_format_address_can_be_parsed_back():
+    address = format_address('localhost', 8080)
+    assert address == 'localhost:8080'
+    assert parse_address(address) == ('localhost', 8080)
+
+
+def test_ports_are_named_after_their_address():
+    with PortServer('localhost', 0) as server:
+        assert server.name == 'localhost:0'
+        assert server.ports == []
+
+        portno = server._socket.getsockname()[1]
+        with connect('localhost', portno) as client:
+            assert client.name == f'localhost:{portno}'
