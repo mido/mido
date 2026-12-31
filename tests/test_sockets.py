@@ -2,9 +2,24 @@
 #
 # SPDX-License-Identifier: MIT
 
+import socket
+
 import pytest
 
-from mido.sockets import parse_address
+from mido import Message
+from mido.sockets import SocketPort, parse_address
+
+
+def test_iteration_after_peer_disconnect():
+    left, right = socket.socketpair()
+    with left, right, SocketPort('local', 1, conn=left) as port:
+        messages = iter(port)
+        message = Message('note_on')
+        right.sendall(message.bin())
+        right.shutdown(socket.SHUT_WR)
+
+        assert list(messages) == [message]
+        assert port.closed
 
 
 class TestParseAddress:

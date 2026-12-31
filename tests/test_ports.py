@@ -53,6 +53,30 @@ class TestIOPort:
         assert port.closed
         assert not port.close_called
 
+    def test_close_between_messages(self, port):
+        first = Message('note_on')
+        last = Message('note_off')
+        port.send(first)
+        port.send(last)
+
+        messages = iter(port)
+        assert next(messages) == first
+        port.close()
+        assert list(messages) == [last]
+
+        with pytest.raises(ValueError, match='closed port'):
+            port.receive()
+        assert port.poll() is None
+
+    def test_iteration_propagates_backend_error(self):
+        class Port(BaseIOPort):
+            def _receive(self, block=True):
+                self.close()
+                raise ValueError('backend error')
+
+        with Port() as port, pytest.raises(ValueError, match='backend error'):
+            next(iter(port))
+
     def test_mido_port_non_blocking_recv(self, port):
         assert port.receive(block=False) is None
 

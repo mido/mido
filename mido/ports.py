@@ -234,11 +234,8 @@ class BaseInput(BasePort):
 
     def __iter__(self):
         """Iterate through messages until the port closes."""
-        # This could have simply called receive() in a loop, but that
-        # could result in a "port closed during receive()" error which
-        # is hard to catch here.
         self._check_callback()
-        while True:
+        while not self.closed:
             try:
                 yield self.receive()
             except OSError:
@@ -249,6 +246,9 @@ class BaseInput(BasePort):
                     return
                 else:
                     raise
+
+        # The last receive() may have buffered messages before seeing EOF.
+        yield from self.iter_pending()
 
 
 class BaseOutput(BasePort):
