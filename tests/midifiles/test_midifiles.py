@@ -57,6 +57,29 @@ def test_too_long_message():
         """)
 
 
+def test_too_long_variable_int():
+    # https://github.com/mido/mido/issues/702
+    with raises(OSError, match='variable int exceeds maximum length'):
+        read_file(HEADER_ONE_TRACK + """
+        4d 54 72 6b  # MTrk
+        00 00 00 10
+        ff ff ff ff ff ff ff ff 7f  # delta time of 9 bytes
+        90 40 40  # note_on
+        00 ff 2f 00  # end_of_track
+        """)
+
+
+def test_longest_variable_int():
+    mid = read_file(HEADER_ONE_TRACK + """
+    4d 54 72 6b  # MTrk
+    00 00 00 0f
+    81 80 80 80 80 80 80 00  # delta time of 8 bytes
+    90 40 40  # note_on
+    00 ff 2f 00  # end_of_track
+    """)
+    assert mid.tracks[0][0].time == 1 << 49
+
+
 def test_two_tracks():
     mid = read_file("""
     4d54 6864 0000 0006 0001 0002 0040        # Header

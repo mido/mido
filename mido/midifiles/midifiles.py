@@ -37,6 +37,10 @@ DEFAULT_TICKS_PER_BEAT = 480
 # Maximum message length to attempt to read.
 MAX_MESSAGE_LENGTH = 1000000
 
+# The MIDI file specification allows at most 4 bytes. Be lenient because
+# encode_variable_int() has no upper limit and can write longer ones.
+MAX_VARIABLE_INT_LENGTH = 8
+
 
 def print_byte(byte, pos=0):
     char = chr(byte)
@@ -153,11 +157,14 @@ def read_sysex(infile, delta, clip=False):
 def read_variable_int(infile):
     delta = 0
 
-    while True:
+    for _ in range(MAX_VARIABLE_INT_LENGTH):
         byte = read_byte(infile)
         delta = (delta << 7) | (byte & 0x7f)
         if byte < 0x80:
             return delta
+
+    raise OSError('variable int exceeds maximum length of {} bytes'.format(
+        MAX_VARIABLE_INT_LENGTH))
 
 
 def read_meta_message(infile, delta):
